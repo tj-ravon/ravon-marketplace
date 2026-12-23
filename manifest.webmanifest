@@ -1,0 +1,19 @@
+{
+  "name": "RAVON Marketplace",
+  "short_name": "RAVON",
+  "description": "Платформаи бисёрфурӯшандаи RAVON",
+  "lang": "tg",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f5",
+  "theme_color": "#101827",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
