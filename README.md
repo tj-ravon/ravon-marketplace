@@ -39,3 +39,24 @@ The current foundation deliberately does not simulate login, checkout, orders, d
 ## Project documents
 
 See [AGENTS.md](./AGENTS.md), [PROJECT_SPEC.md](./PROJECT_SPEC.md) and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
+
+
+## Current foundation status
+
+- Responsive landing page with four dedicated application entry points.
+- Tajik, Russian and English interface language switcher; the selection is remembered in the browser.
+- No simulated authentication, checkout, payment or order data is presented as live functionality.
+- GitHub Actions checks JavaScript syntax and creates a Vite production build on pushes to the foundation branch and pull requests targeting main.
+
+## Quality checks
+
+Run locally with Node.js 22:
+
+```bash
+npm install
+npm run check
+npm run build
+npm run preview
+```
+
+A successful build verifies the frontend bundle only; it does not certify backend, payment, security-policy or mobile-store readiness.
