@@ -221,26 +221,36 @@ for all to authenticated
 using (public.has_role((select auth.uid()), 'admin'::public.app_role))
 with check (public.has_role((select auth.uid()), 'admin'::public.app_role));
 
-create policy "stores_public_active_or_owner_or_admin" on public.stores
-for select to anon, authenticated
+create policy "stores_public_active" on public.stores
+for select to anon using (status = 'active');
+create policy "stores_authenticated_read" on public.stores
+for select to authenticated
 using (status = 'active' or owner_id = (select auth.uid()) or public.has_role((select auth.uid()), 'admin'::public.app_role));
 create policy "stores_seller_create_own" on public.stores
 for insert to authenticated
-with check (owner_id = (select auth.uid()) and public.has_role((select auth.uid()), 'seller'::public.app_role));
+with check (owner_id = (select auth.uid()) and status = 'pending'
+  and public.has_role((select auth.uid()), 'seller'::public.app_role));
 create policy "stores_owner_or_admin_update" on public.stores
 for update to authenticated
 using (owner_id = (select auth.uid()) or public.has_role((select auth.uid()), 'admin'::public.app_role))
 with check (owner_id = (select auth.uid()) or public.has_role((select auth.uid()), 'admin'::public.app_role));
 
-create policy "categories_read_active" on public.categories
-for select to anon, authenticated using (is_active);
+create policy "categories_read_active_anon" on public.categories
+for select to anon using (is_active);
+create policy "categories_read_active_authenticated" on public.categories
+for select to authenticated using (is_active);
 create policy "categories_admin_manage" on public.categories
 for all to authenticated
 using (public.has_role((select auth.uid()), 'admin'::public.app_role))
 with check (public.has_role((select auth.uid()), 'admin'::public.app_role));
 
-create policy "products_read_published" on public.products
-for select to anon, authenticated
+create policy "products_read_published_anon" on public.products
+for select to anon
+using (status = 'published' and exists (
+  select 1 from public.stores s where s.id = store_id and s.status = 'active'
+));
+create policy "products_read_authenticated" on public.products
+for select to authenticated
 using (
   (status = 'published' and exists (
     select 1 from public.stores s where s.id = store_id and s.status = 'active'
@@ -251,23 +261,36 @@ using (
 create policy "products_seller_create" on public.products
 for insert to authenticated
 with check (
-  public.has_role((select auth.uid()), 'seller'::public.app_role)
+  status = 'draft'
+  and public.has_role((select auth.uid()), 'seller'::public.app_role)
   and exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid()))
 );
 create policy "products_seller_update" on public.products
 for update to authenticated
-using (
-  exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid()))
-  or public.has_role((select auth.uid()), 'admin'::public.app_role)
-)
+using (exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid())))
 with check (
-  exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid()))
-  or public.has_role((select auth.uid()), 'admin'::public.app_role)
+  status in ('draft', 'pending')
+  and exists (select 1 from public.stores s where s.id = store_id and s.owner_id = (select auth.uid()))
 );
+create policy "products_admin_manage" on public.products
+for all to authenticated
+using (public.has_role((select auth.uid()), 'admin'::public.app_role))
+with check (public.has_role((select auth.uid()), 'admin'::public.app_role));
 
-create policy "product_images_read_visible_product" on public.product_images
-for select to anon, authenticated
-using (exists (select 1 from public.products p where p.id = product_id));
+create policy "product_images_read_published_anon" on public.product_images
+for select to anon
+using (exists (select 1 from public.products p join public.stores s on s.id = p.store_id
+  where p.id = product_id and p.status = 'published' and s.status = 'active'));
+create policy "product_images_read_authenticated" on public.product_images
+for select to authenticated
+using (
+  exists (select 1 from public.products p join public.stores s on s.id = p.store_id
+    where p.id = product_id and (
+      (p.status = 'published' and s.status = 'active')
+      or s.owner_id = (select auth.uid())
+      or public.has_role((select auth.uid()), 'admin'::public.app_role)
+    ))
+);
 create policy "product_images_store_owner_manage" on public.product_images
 for all to authenticated
 using (
