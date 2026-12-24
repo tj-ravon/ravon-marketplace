@@ -1,13 +1,14 @@
 {
   "name": "ravon-marketplace",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "RAVON Multi-Vendor Marketplace",
+  "description": "RAVON — Tajik multi-vendor marketplace ecosystem",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "check": "node --check src/main.js && node --check src/i18n/translations.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.90.0"

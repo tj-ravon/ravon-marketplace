@@ -23,7 +23,7 @@ A complete multi-vendor marketplace platform.
 - Frontend: HTML, CSS, JavaScript, PWA
 - Backend: Supabase
 - Database: PostgreSQL
-- Authentication: Supabase Auth
+- Authentication: Supabase Auth with phone number + SMS OTP (primary sign-in method)
 - Storage: Supabase Storage
 - Realtime: Supabase Realtime
 - Security: Row Level Security
@@ -35,3 +35,8 @@ A complete multi-vendor marketplace platform.
 - Fully functional applications
 - Automated testing
 - Production-ready deployment
+
+
+## Authentication decision
+
+The primary customer and workforce sign-in method is phone number with SMS one-time password (OTP). Do not substitute email/password without explicit product approval. OTP delivery requires an SMS provider configured in the Supabase project; no credentials belong in frontend code.
