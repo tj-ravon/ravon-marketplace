@@ -118,6 +118,30 @@ create table public.delivery_assignments (
   updated_at timestamptz not null default now()
 );
 
+-- Sellers may edit store/product content but cannot approve themselves.
+create or replace function public.prevent_self_moderation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.status is distinct from old.status
+     and coalesce(auth.role(), '') <> 'service_role'
+     and not public.has_role((select auth.uid()), 'admin'::public.app_role) then
+    raise exception 'Only an administrator may change moderation status';
+  end if;
+  return new;
+end;
+$;
+
+create trigger stores_prevent_self_moderation
+before update on public.stores
+for each row execute procedure public.prevent_self_moderation();
+
+create trigger products_prevent_self_moderation
+before update on public.products
+for each row execute procedure public.prevent_self_moderation();
+
 create table public.delivery_events (
   id uuid primary key default gen_random_uuid(),
   assignment_id uuid not null references public.delivery_assignments(id) on delete cascade,
