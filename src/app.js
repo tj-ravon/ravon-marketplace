@@ -30,6 +30,46 @@ $('#data-area').innerHTML=html;
 async function refresh(){const {data}=await supabase.auth.getSession();session=data.session;if(session){const {data:p}=await supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle();profile=p}if(route==='home')home();else if(!roles.includes(route)){route='home';home()}else if(!session)auth();else workspace()}
 document.addEventListener('change',async e=>{if(e.target.id==='lang'){lang=e.target.value;localStorage.setItem('ravon-language',lang);refresh()}if(e.target.matches('[data-delivery]')){const {error}=await supabase.from('delivery_assignments').update({status:e.target.value,updated_at:new Date().toISOString()}).eq('id',e.target.dataset.delivery);alert(error?.message||'Ҳолати расонидан нав шуд.')}});
 document.addEventListener('submit',async e=>{if(e.target.id==='phone-form'){e.preventDefault();pendingPhone=$('#phone').value.trim();const {error}=await supabase.auth.signInWithOtp({phone:pendingPhone});if(error)alert(error.message);else verify()}if(e.target.id==='otp-form'){e.preventDefault();const {data,error}=await supabase.auth.verifyOtp({phone:pendingPhone,token:$('#otp').value.trim(),type:'sms'});if(error)alert(error.message);else{session=data.session;refresh()}}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-action],[data-cart]');if(!b)return;if(b.dataset.action==='logout'){await supabase.auth.signOut();session=null;profile=null;route='home';home()}if(b.dataset.action==='resend'){const {error}=await supabase.auth.signInWithOtp({phone:pendingPhone});alert(error?.message||'Рамзи нав фиристода шуд.')}if(b.dataset.action==='store'){const name=prompt('Номи мағоза:');if(name){const {error}=await supabase.from('stores').insert({owner_id:session.user.id,name,status:'pending'});alert(error?.message||'Мағоза барои тасдиқ фиристода шуд.');workspace()}}if(b.dataset.action==='product'){const title=prompt('Номи маҳсулот:');const price=Number(prompt('Нарх бо сомонӣ:','10'));const s=await rows('stores','id',['owner_id',session.user.id]);if(title&&price>0&&s.length){const {error}=await supabase.from('products').insert({store_id:s[0].id,title_tg:title,title_ru:title,title_en:title,price_minor:Math.round(price*100),status:'draft'});alert(error?.message||'Маҳсулот ҳамчун лоиҳа сабт шуд.');workspace()}}if(b.dataset.cart){cart.push(b.dataset.cart);alert('Ба сабад илова шуд.')}}});
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-action], [data-cart]');
+  if (!button) return;
+  const action = button.dataset.action;
+  if (action === 'logout') {
+    await supabase.auth.signOut();
+    session = null; profile = null; route = 'home'; home();
+    return;
+  }
+  if (action === 'resend') {
+    const { error } = await supabase.auth.signInWithOtp({ phone: pendingPhone });
+    alert(error?.message || 'Рамзи нав фиристода шуд.');
+    return;
+  }
+  if (action === 'store') {
+    const name = prompt('Номи мағоза:');
+    if (!name) return;
+    const { error } = await supabase.from('stores').insert({ owner_id: session.user.id, name, status: 'pending' });
+    alert(error?.message || 'Мағоза барои тасдиқ фиристода шуд.');
+    await workspace();
+    return;
+  }
+  if (action === 'product') {
+    const title = prompt('Номи маҳсулот:');
+    if (!title) return;
+    const price = Number(prompt('Нарх бо сомонӣ:', '10'));
+    const stores = await rows('stores', 'id', ['owner_id', session.user.id]);
+    if (!Number.isFinite(price) || price <= 0 || !stores.length) return;
+    const { error } = await supabase.from('products').insert({
+      store_id: stores[0].id, title_tg: title, title_ru: title, title_en: title,
+      price_minor: Math.round(price * 100), status: 'draft'
+    });
+    alert(error?.message || 'Маҳсулот ҳамчун лоиҳа сабт шуд.');
+    await workspace();
+    return;
+  }
+  if (button.dataset.cart) {
+    cart.push(button.dataset.cart);
+    alert('Ба сабад илова шуд.');
+  }
+});
 supabase.auth.onAuthStateChange((_event,s)=>{session=s;if(!s){profile=null}});
 refresh();
